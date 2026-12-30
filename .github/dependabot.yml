@@ -15,9 +15,18 @@ updates:
   # 注意：repo 根目錄嘅 requirements.txt 係本機未追蹤檔案，唔喺 git 入面；
   # /packaging 先係真正追蹤嘅鎖定 requirements。
   # 提醒 maintainer：Slim 版 packaging/requirements-*.txt 由 `uv pip compile`
-  # 鎖定，執行期會將各 profile 嘅 SHA-256 記錄喺 runtime/runtime-ready.json
-  # （schema 2）。合併依賴 PR 前，請用 `uv pip compile` 重新核對約束，
-  # 並跑 `tools/check.py` 同單元測試。
+  # 鎖定（Windows x64 / Python 3.12：`--python-version 3.12
+  # --python-platform x86_64-pc-windows-msvc`），執行期會將各 profile 嘅
+  # SHA-256 記錄喺 runtime/runtime-ready.json（schema 2）。合併依賴 PR 前，
+  # 請先鎖 `core`，再用 `--constraint packaging/requirements-core.txt` 重鎖
+  # 其餘 6 個 profile（`funasr-cuda` 用 cu128 index，`funasr-cpu` /
+  # `torch-cpu` 用 cpu index），並跑 `tools/check.py` 同單元測試。
+  # 注意：torch / torchaudio 目前鎖定 2.11.0（`funasr-cuda` 係 +cu128，
+  # `funasr-cpu` / `torch-cpu` 係 +cpu），而且 runtime_deps.py 嘅驗證碼
+  # 寫死 `startswith('2.11')` / `'+cu128'` 同 cu128 index。若 Dependabot
+  # 提出 torch / torchaudio >= 2.12.0，必須同時更新 runtime_deps.py
+  # （PYTORCH_CU128_INDEX、PROFILE_VERIFY_CODE）並用 PyTorch 索引重新
+  # `uv pip compile`；否則唔好合併。
   - package-ecosystem: "pip"
     directory: "/packaging"
     schedule:
@@ -25,3 +34,7 @@ updates:
     open-pull-requests-limit: 5
     labels:
       - "dependencies"
+    groups:
+      packaging-profiles:
+        patterns:
+          - "*"
