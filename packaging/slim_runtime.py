@@ -58,12 +58,14 @@ def build_core_steps(paths):
     """The four ordered core-only ``(label, command)`` install steps."""
     return [
         (
-            "下載 Python 3.10 執行環境…",
-            [paths.uv_exe, "python", "install", "3.10"],
+            "下載 Python %s 執行環境…" % runtime_deps.PYTHON_VERSION,
+            [paths.uv_exe, "python", "install",
+             runtime_deps.PYTHON_VERSION],
         ),
         (
             "建立本地獨立環境…",
-            [paths.uv_exe, "venv", paths.venv_dir, "--python", "3.10",
+            [paths.uv_exe, "venv", paths.venv_dir, "--python",
+             runtime_deps.PYTHON_VERSION,
              "--clear"],
         ),
         (

@@ -59,9 +59,9 @@ WhisperTrad 針對三個核心痛點：
 ### 3. 首次啟動：ADR-0011 兩階段按需安裝＋新手導覽（毋須預裝 Python）
 1. **階段一（首次起動）：只安裝輕量 `core` 核心環境（約 150 MB）**：
    - `WhisperTrad.exe` 內置官方 `uv.exe`，會打開安裝視窗，顯示磁碟檢查（門檻已降為 **2 GB**）、即時進度同日誌。
-   - 按「開始安裝環境」後，會自動喺 `runtime/` 之內：下載獨立 Python 3.10 → 建立獨立環境 → 只安裝 `core` 核心環境（UI、Tray、音訊、OpenCC、Hugging Face Hub 等）→ 驗證關鍵模組。
+   - 按「開始安裝環境」後，會自動喺 `runtime/` 之內：下載獨立 Python 3.12 → 建立獨立環境 → 只安裝 `core` 核心環境（UI、Tray、音訊、OpenCC、Hugging Face Hub 等）→ 驗證關鍵模組。
    - 唔會再一次過下載 5.6 GB 嘅引擎依賴，好快就可以開到「新手導覽」；完成後會自動啟動 WhisperTrad，以後日常雙擊啟動會**即刻跳過**安裝視窗。
-   - **由 `v1.0.0`（`schema: 1`）升級**：首次起動會自動補跑 `core` 驗證／升級，將 `runtime/runtime-ready.json` 升級到 `schema: 2`。
+   - **由舊版升級**：由 `v1.0.0`（`schema: 1`）升級會自動補跑 `core` 驗證並將 `runtime/runtime-ready.json` 升級到 `schema: 2`；由 `v1.1.0`（記錄 `"python": "3.10"`）升級亦會自動下載 Python 3.12 並用 `uv venv --clear` 重建 `runtime/venv`，唔會殘留舊 3.10 環境。
 2. **階段二（揀模型下載）：按需補裝缺失引擎 profile**：
    - 喺「新手導覽」或「設定 → 模型」撳安裝模型時，程式會先按你所揀模型嘅引擎、係咪要 CT2 轉換，以及有冇 NVIDIA GPU（以 `nvidia-smi` 判斷）自動補裝缺失嘅 profile。Slim 版共有 **7 個 locked profile**：`core`（首次起動必裝）、`whisper-cuda` / `whisper-cpu` / `funasr-cuda` / `funasr-cpu` / `torch-cpu` / `convert`（按所選模型補裝；`v1.1.0` Release notes 亦已列明 `torch-cpu`）。
    - **冇 NVIDIA GPU 會自動裝 CPU 輕量版**（`whisper-cpu` 或 `funasr-cpu`）；同一引擎只需補裝一次，日後切換去另一引擎先會再補裝對應缺失 profile。
@@ -152,7 +152,7 @@ WhisperTrad 針對三個核心痛點：
 建議喺 **repo 外部** build，避免繼承 sandbox `Low Mandatory Level` ACL 觸發 Windows UIPI 攔截 Tray／熱鍵：
 
 ```powershell
-py -3.10 packaging/build_slim.py `
+py -3.12 packaging/build_slim.py `
   --distpath D:\build\WhisperTrad-slim-out `
   --workpath D:\build\WhisperTrad-slim-work `
   --zip D:\build\WhisperTrad-v1.1.0-win64-slim.zip `

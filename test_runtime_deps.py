@@ -139,19 +139,27 @@ class RequirementsFilesTest(unittest.TestCase):
     def test_core_pins_and_forbidden_boundaries(self):
         pins, _ = _read_profile_pins("core")
         expected = {
-            "pyside6": "6.11.1",
+            "pyside6": "6.12.1",
             "pyside6-fluent-widgets": "1.11.3",
             "pystray": "0.19.5",
-            "pillow": "12.3.0",
-            "sounddevice": "0.5.5",
-            "numpy": "2.2.6",
-            "opencc": "1.4.1",
-            "huggingface-hub": "1.27.0",
-            "tqdm": "4.70.0",
-            "pywin32": "304",
+            "pillow": "13.0.0",
+            "filelock": "4.7.0",
+            "sounddevice": "0.5.6",
+            "numpy": "2.5.5",
+            "opencc": "1.4.2",
+            "huggingface-hub": "2.9.0",
+            "tqdm": "4.70.2",
+            "pyyaml": "6.0.5",
+            "pywin32": "312",
         }
         for name, version in expected.items():
             self.assertEqual(pins.get(name), version, name)
+        self.assertGreaterEqual(
+            tuple(int(part) for part in pins["pillow"].split(".")),
+            (13, 0, 0))
+        self.assertGreaterEqual(
+            tuple(int(part) for part in pins["filelock"].split(".")),
+            (4, 3, 0))
         for name in pins:
             self.assertFalse(name == "torch" or name.startswith("torch"),
                              "core 不應含 torch：%s" % name)
@@ -166,9 +174,9 @@ class RequirementsFilesTest(unittest.TestCase):
         pins, _ = _read_profile_pins("whisper-cuda")
         expected = {
             "faster-whisper": "1.2.1",
-            "ctranslate2": "4.8.1",
+            "ctranslate2": "4.9.5",
             "nvidia-cublas-cu12": "12.9.2.10",
-            "nvidia-cudnn-cu12": "9.24.0.43",
+            "nvidia-cudnn-cu12": "9.29.0.40",
             "nvidia-cuda-nvrtc-cu12": "12.9.86",
         }
         for name, version in expected.items():
@@ -183,7 +191,7 @@ class RequirementsFilesTest(unittest.TestCase):
     def test_whisper_cpu_pins_and_no_cuda_or_torch(self):
         pins, _ = _read_profile_pins("whisper-cpu")
         self.assertEqual(pins.get("faster-whisper"), "1.2.1")
-        self.assertEqual(pins.get("ctranslate2"), "4.8.1")
+        self.assertEqual(pins.get("ctranslate2"), "4.9.5")
         for name in pins:
             self.assertFalse(name.startswith("nvidia-"),
                              "whisper-cpu 不應含 nvidia：%s" % name)
@@ -193,10 +201,12 @@ class RequirementsFilesTest(unittest.TestCase):
 
     def test_funasr_cuda_pins_and_no_ct2_nvidia_locks(self):
         pins, raw = _read_profile_pins("funasr-cuda")
-        self.assertEqual(pins.get("torch"), "2.5.1+cu121")
-        self.assertEqual(pins.get("torchaudio"), "2.5.1+cu121")
+        self.assertEqual(pins.get("torch"), "2.11.0+cu128")
+        self.assertEqual(pins.get("torchaudio"), "2.11.0+cu128")
         self.assertEqual(pins.get("funasr"), "1.4.1")
-        self.assertIn(b"+cu121", raw)
+        self.assertEqual(pins.get("transformers"), "5.27.1")
+        self.assertIn(b"+cu128", raw)
+        self.assertNotIn(b"cu121", raw)
         for forbidden in ("nvidia-cublas-cu12", "nvidia-cudnn-cu12",
                           "nvidia-cuda-nvrtc-cu12", "ctranslate2",
                           "faster-whisper"):
@@ -204,10 +214,12 @@ class RequirementsFilesTest(unittest.TestCase):
 
     def test_funasr_cpu_pins_and_no_cuda_or_ct2(self):
         pins, raw = _read_profile_pins("funasr-cpu")
-        self.assertEqual(pins.get("torch"), "2.5.1+cpu")
-        self.assertEqual(pins.get("torchaudio"), "2.5.1+cpu")
+        self.assertEqual(pins.get("torch"), "2.11.0+cpu")
+        self.assertEqual(pins.get("torchaudio"), "2.11.0+cpu")
         self.assertEqual(pins.get("funasr"), "1.4.1")
+        self.assertEqual(pins.get("transformers"), "5.27.1")
         self.assertIn(b"+cpu", raw)
+        self.assertNotIn(b"cu128", raw)
         self.assertNotIn(b"cu121", raw)
         for name in pins:
             self.assertFalse(name.startswith("nvidia-"),
@@ -216,21 +228,21 @@ class RequirementsFilesTest(unittest.TestCase):
 
     def test_torch_cpu_pins_and_forbidden_boundaries(self):
         pins, raw = _read_profile_pins("torch-cpu")
-        self.assertEqual(pins.get("torch"), "2.5.1+cpu")
+        self.assertEqual(pins.get("torch"), "2.11.0+cpu")
         self.assertIn(b"+cpu", raw)
-        for forbidden in (b"cu121", b"nvidia-", b"funasr",
+        for forbidden in (b"cu128", b"cu121", b"nvidia-", b"funasr",
                           b"ctranslate2", b"faster-whisper"):
             self.assertNotIn(forbidden, raw)
         for name in pins:
             self.assertFalse(name.startswith("nvidia-"),
                              "torch-cpu 不應含 nvidia：%s" % name)
             self.assertNotIn(name, ("funasr", "ctranslate2",
-                                    "faster-whisper"))
+                                    "faster-whisper", "torchaudio"))
 
     def test_convert_pins_and_no_torch_or_nvidia(self):
         pins, _ = _read_profile_pins("convert")
-        self.assertEqual(pins.get("transformers"), "5.14.1")
-        self.assertEqual(pins.get("tokenizers"), "0.22.2")
+        self.assertEqual(pins.get("transformers"), "5.27.1")
+        self.assertEqual(pins.get("tokenizers"), "0.23.3")
         self.assertEqual(pins.get("safetensors"), "0.8.0")
         for name in pins:
             self.assertFalse(name.startswith("torch"),
@@ -255,12 +267,13 @@ class RequirementsFilesTest(unittest.TestCase):
 class ConstantsTest(unittest.TestCase):
     def test_profiles_and_indexes(self):
         self.assertEqual(runtime_deps.SCHEMA_VERSION, 2)
+        self.assertEqual(runtime_deps.PYTHON_VERSION, "3.12")
         self.assertEqual(runtime_deps.PROFILES, (
             "core", "whisper-cuda", "whisper-cpu",
             "funasr-cuda", "funasr-cpu", "torch-cpu", "convert",
         ))
-        self.assertEqual(runtime_deps.PYTORCH_CU121_INDEX,
-                         "https://download.pytorch.org/whl/cu121")
+        self.assertEqual(runtime_deps.PYTORCH_CU128_INDEX,
+                         "https://download.pytorch.org/whl/cu128")
         self.assertEqual(runtime_deps.PYTORCH_CPU_INDEX,
                          "https://download.pytorch.org/whl/cpu")
 
@@ -273,7 +286,7 @@ class ConstantsTest(unittest.TestCase):
             self.assertIn(profile, runtime_deps.PROFILE_LABELS)
             self.assertTrue(runtime_deps.PROFILE_LABELS[profile])
         self.assertEqual(runtime_deps.PROFILE_INDEX_ARGS["funasr-cuda"], [
-            "--extra-index-url", runtime_deps.PYTORCH_CU121_INDEX,
+            "--extra-index-url", runtime_deps.PYTORCH_CU128_INDEX,
             "--index-strategy", "unsafe-best-match",
         ])
         self.assertEqual(runtime_deps.PROFILE_INDEX_ARGS["funasr-cpu"], [
@@ -302,16 +315,16 @@ class ConstantsTest(unittest.TestCase):
         self.assertEqual(
             runtime_deps.PROFILE_VERIFY_CODE["funasr-cuda"],
             "import torch, torchaudio, funasr; "
-            "assert torch.__version__.startswith('2.5'), torch.__version__; "
-            "assert '+cu121' in torch.__version__, torch.__version__")
+            "assert torch.__version__.startswith('2.11'), torch.__version__; "
+            "assert '+cu128' in torch.__version__, torch.__version__")
         self.assertEqual(
             runtime_deps.PROFILE_VERIFY_CODE["funasr-cpu"],
             "import torch, torchaudio, funasr; "
-            "assert torch.__version__.startswith('2.5'), torch.__version__")
+            "assert torch.__version__.startswith('2.11'), torch.__version__")
         self.assertEqual(
             runtime_deps.PROFILE_VERIFY_CODE["torch-cpu"],
             "import torch; "
-            "assert torch.__version__.startswith('2.5'), torch.__version__")
+            "assert torch.__version__.startswith('2.11'), torch.__version__")
         self.assertEqual(
             runtime_deps.PROFILE_VERIFY_CODE["convert"],
             "import torch, transformers, tokenizers, safetensors")
@@ -570,7 +583,7 @@ class MarkerAndReadinessTest(unittest.TestCase):
         data = runtime_deps.write_marker(self.paths, profiles)
         self.assertEqual(data, {
             "schema": 2,
-            "python": "3.10",
+            "python": "3.12",
             "profiles": profiles,
         })
         self.assertEqual(runtime_deps.read_marker(self.paths), data)
@@ -599,7 +612,7 @@ class MarkerAndReadinessTest(unittest.TestCase):
         self.assertIsNone(runtime_deps.read_marker(self.paths))
         self._write_raw_marker(json.dumps({
             "schema": 2,
-            "python": "3.10",
+            "python": "3.12",
             "profiles": [],
         }))
         self.assertIsNone(runtime_deps.read_marker(self.paths))
@@ -616,6 +629,25 @@ class MarkerAndReadinessTest(unittest.TestCase):
             runtime_deps.is_profile_ready(self.paths, "core"))
         self.assertFalse(
             runtime_deps.is_profile_ready(self.paths, "whisper-cpu"))
+
+    def test_is_profile_ready_rejects_old_python_version_marker(self):
+        sha = self._sha("core")
+        self._write_raw_marker(json.dumps({
+            "schema": 2,
+            "python": "3.10",
+            "profiles": {"core": sha},
+        }))
+        self.assertFalse(
+            runtime_deps.is_profile_ready(self.paths, "core"))
+        self.assertEqual(
+            runtime_deps.missing_profiles(self.paths, ("core",)),
+            ("core",))
+        self._write_raw_marker(json.dumps({
+            "schema": 2,
+            "profiles": {"core": sha},
+        }))
+        self.assertFalse(
+            runtime_deps.is_profile_ready(self.paths, "core"))
 
     def test_is_profile_ready_missing_venv_files(self):
         runtime_deps.write_marker(
@@ -751,7 +783,7 @@ class InstallProfilesTest(unittest.TestCase):
         marker = runtime_deps.read_marker(self.paths)
         self.assertEqual(marker, {
             "schema": 2,
-            "python": "3.10",
+            "python": "3.12",
             "profiles": {"core": self._sha("core")},
         })
         self.assertTrue(
@@ -817,7 +849,7 @@ class InstallProfilesTest(unittest.TestCase):
         self.assertEqual(stages[-1][:2], (14, 14))
 
         funasr_cuda_cmd = fake.calls[6][0]
-        self.assertIn(runtime_deps.PYTORCH_CU121_INDEX, funasr_cuda_cmd)
+        self.assertIn(runtime_deps.PYTORCH_CU128_INDEX, funasr_cuda_cmd)
         self.assertIn("--extra-index-url", funasr_cuda_cmd)
         self.assertIn("--index-strategy", funasr_cuda_cmd)
         self.assertIn("unsafe-best-match", funasr_cuda_cmd)
@@ -847,10 +879,10 @@ class InstallProfilesTest(unittest.TestCase):
         )
         self.assertEqual(len(fake.calls), 4)
         self.assertEqual(fake.calls[0][0], [
-            self.paths.uv_exe, "python", "install", "3.10"])
+            self.paths.uv_exe, "python", "install", "3.12"])
         self.assertEqual(fake.calls[1][0], [
             self.paths.uv_exe, "venv", self.paths.venv_dir,
-            "--python", "3.10", "--clear"])
+            "--python", "3.12", "--clear"])
         self.assertEqual(fake.calls[2][0][:3], [
             self.paths.uv_exe, "pip", "install"])
         self.assertEqual(fake.calls[3][0], [
@@ -927,6 +959,7 @@ class InstallProfilesTest(unittest.TestCase):
             self.paths, ("core",), popen=fake)
         marker = runtime_deps.read_marker(self.paths)
         self.assertEqual(marker["schema"], 2)
+        self.assertEqual(marker["python"], "3.12")
         self.assertEqual(marker["profiles"], {
             "core": self._sha("core"),
         })
@@ -1206,9 +1239,9 @@ class EnsureEngineDepsTest(unittest.TestCase):
         detect.assert_called_once_with()
         self.assertEqual(result, ["funasr-cuda"])
         self.assertEqual(len(fake.calls), 2)
-        self.assertIn(runtime_deps.PYTORCH_CU121_INDEX,
+        self.assertIn(runtime_deps.PYTORCH_CU128_INDEX,
                       fake.calls[0][0])
-        self.assertIn(runtime_deps.PYTORCH_CU121_INDEX,
+        self.assertIn(runtime_deps.PYTORCH_CU128_INDEX,
                       fake.calls[0][0])
         self.assertIn("unsafe-best-match", fake.calls[0][0])
         self.assertEqual(

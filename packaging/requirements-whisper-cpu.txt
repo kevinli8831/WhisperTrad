@@ -1,35 +1,28 @@
 # WhisperTrad runtime profile: whisper-cpu (Faster-Whisper, CT2, no CUDA).
-# Locked for Windows x64 / Python 3.10 by `uv pip compile`
+# Locked for Windows x64 / Python 3.12 by `uv pip compile`
 # constrained by packaging/requirements-core.txt.
 # Install: uv pip install --python <venv_python> -r requirements-whisper-cpu.txt
-anyio==4.16.0
-av==17.1.0
-certifi==2026.11.20
+anyio==4.17.0
+av==19.1.0
 click==8.5.1
 colorama==0.4.6
-coloredlogs==15.0.2
-ctranslate2==4.8.1
-exceptiongroup==1.3.2
+ctranslate2==4.9.5
 faster-whisper==1.2.1
-filelock==4.1.0
+filelock==4.7.0
 flatbuffers==26.12.11
 fsspec==2026.9.0
 h11==0.16.0
 hf-xet==1.8.2
-httpcore==1.0.9
-httpx==0.29.0
-huggingface-hub==1.27.0
-humanfriendly==10.1
+httpcore2==2.18.4
+httpx2==2.18.4
+huggingface-hub==2.9.0
 idna==3.22
-mpmath==1.3.0
-numpy==2.2.6
-onnxruntime==1.23.2
+numpy==2.5.5
+onnxruntime==1.32.0
 packaging==26.4
 protobuf==7.37.1
-pyreadline3==3.8.1
 pyyaml==6.0.5
-setuptools==84.2.1
-sympy==1.14.0
 tokenizers==0.23.3
-tqdm==4.70.0
+tqdm==4.70.2
+truststore==0.10.5
 typing-extensions==4.16.0

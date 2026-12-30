@@ -196,6 +196,15 @@ class RuntimeReadyTest(unittest.TestCase):
         })
         self.assertFalse(slim_runtime.is_runtime_ready(paths))
 
+    def test_old_python_version_marker_is_not_ready(self):
+        paths = self._make_bundle()
+        self._write_raw_marker(paths, {
+            "schema": 2,
+            "python": "3.10",
+            "profiles": {"core": self._core_sha(paths)},
+        })
+        self.assertFalse(slim_runtime.is_runtime_ready(paths))
+
     def test_stale_core_sha_is_not_ready(self):
         paths = self._make_bundle()
         self._write_ready_marker(paths, profiles={"core": "0" * 64})
@@ -295,16 +304,16 @@ class EnvironmentAndStepsTest(unittest.TestCase):
         steps = slim_runtime.build_core_steps(self.paths)
         self.assertEqual(len(steps), 4)
         self.assertEqual([label for label, _ in steps], [
-            "下載 Python 3.10 執行環境…",
+            "下載 Python 3.12 執行環境…",
             "建立本地獨立環境…",
             "安裝 輕量核心環境…",
             "驗證 輕量核心環境…",
         ])
         self.assertEqual(steps[0][1], [
-            self.paths.uv_exe, "python", "install", "3.10"])
+            self.paths.uv_exe, "python", "install", "3.12"])
         self.assertEqual(steps[1][1], [
             self.paths.uv_exe, "venv", self.paths.venv_dir,
-            "--python", "3.10", "--clear"])
+            "--python", "3.12", "--clear"])
         core_req = runtime_deps.profile_file(self.paths, "core")
         self.assertEqual(
             core_req,
@@ -325,7 +334,7 @@ class EnvironmentAndStepsTest(unittest.TestCase):
         steps = slim_runtime.build_core_steps(self.paths)
         joined = " ".join(" ".join(cmd) for _, cmd in steps).lower()
         self.assertIn("requirements-core.txt", joined)
-        for token in ("torch", "nvidia", "funasr", "cu121",
+        for token in ("torch", "nvidia", "funasr", "cu128", "cu121",
                       "faster_whisper", "ctranslate2", "transformers",
                       "whisper", "sensevoice", "convert",
                       "requirements-whisper", "requirements-funasr"):
@@ -436,7 +445,7 @@ class InstallRuntimeTest(unittest.TestCase):
             marker = json.load(f)
         self.assertEqual(marker, {
             "schema": 2,
-            "python": "3.10",
+            "python": "3.12",
             "profiles": {
                 "core": slim_runtime.requirements_sha256(
                     runtime_deps.profile_file(self.paths, "core")),

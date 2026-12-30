@@ -16,6 +16,7 @@ from datetime import datetime
 from types import SimpleNamespace
 
 SCHEMA_VERSION = 2
+PYTHON_VERSION = "3.12"
 PROFILES = (
     "core",
     "whisper-cuda",
@@ -25,7 +26,7 @@ PROFILES = (
     "torch-cpu",
     "convert",
 )
-PYTORCH_CU121_INDEX = "https://download.pytorch.org/whl/cu121"
+PYTORCH_CU128_INDEX = "https://download.pytorch.org/whl/cu128"
 PYTORCH_CPU_INDEX = "https://download.pytorch.org/whl/cpu"
 
 PROFILE_INDEX_ARGS = {
@@ -33,7 +34,7 @@ PROFILE_INDEX_ARGS = {
     "whisper-cuda": [],
     "whisper-cpu": [],
     "funasr-cuda": [
-        "--extra-index-url", PYTORCH_CU121_INDEX,
+        "--extra-index-url", PYTORCH_CU128_INDEX,
         "--index-strategy", "unsafe-best-match",
     ],
     "funasr-cpu": [
@@ -56,16 +57,16 @@ PROFILE_VERIFY_CODE = {
     "whisper-cpu": "import faster_whisper, ctranslate2",
     "funasr-cuda": (
         "import torch, torchaudio, funasr; "
-        "assert torch.__version__.startswith('2.5'), torch.__version__; "
-        "assert '+cu121' in torch.__version__, torch.__version__"
+        "assert torch.__version__.startswith('2.11'), torch.__version__; "
+        "assert '+cu128' in torch.__version__, torch.__version__"
     ),
     "funasr-cpu": (
         "import torch, torchaudio, funasr; "
-        "assert torch.__version__.startswith('2.5'), torch.__version__"
+        "assert torch.__version__.startswith('2.11'), torch.__version__"
     ),
     "torch-cpu": (
         "import torch; "
-        "assert torch.__version__.startswith('2.5'), torch.__version__"
+        "assert torch.__version__.startswith('2.11'), torch.__version__"
     ),
     "convert": "import torch, transformers, tokenizers, safetensors",
 }
@@ -194,7 +195,7 @@ def write_marker(paths, profiles_map):
     os.makedirs(paths.runtime_dir, exist_ok=True)
     data = {
         "schema": SCHEMA_VERSION,
-        "python": "3.10",
+        "python": PYTHON_VERSION,
         "profiles": dict(profiles_map),
     }
     fd, tmp_path = tempfile.mkstemp(
@@ -218,7 +219,8 @@ def write_marker(paths, profiles_map):
 
 
 def is_profile_ready(paths, profile):
-    """True only when venv exists, marker is schema 2 and SHA matches."""
+    """True only when venv exists, marker is schema 2, Python matches
+    and SHA matches."""
     if profile not in PROFILES:
         raise ValueError("未知 profile：%s" % (profile,))
     try:
@@ -228,6 +230,8 @@ def is_profile_ready(paths, profile):
             return False
         marker = read_marker(paths)
         if marker is None:
+            return False
+        if marker.get("python") != PYTHON_VERSION:
             return False
         profiles = marker.get("profiles")
         if not isinstance(profiles, dict):
@@ -378,12 +382,13 @@ def install_profiles(paths, profiles, ensure_venv=False, on_stage=None,
     actions = []
     if ensure_venv:
         actions.append((
-            "venv", None, "下載 Python 3.10 執行環境…",
-            [paths.uv_exe, "python", "install", "3.10"],
+            "venv", None, "下載 Python %s 執行環境…" % PYTHON_VERSION,
+            [paths.uv_exe, "python", "install", PYTHON_VERSION],
         ))
         actions.append((
             "venv", None, "建立本地獨立環境…",
-            [paths.uv_exe, "venv", paths.venv_dir, "--python", "3.10",
+            [paths.uv_exe, "venv", paths.venv_dir, "--python",
+             PYTHON_VERSION,
              "--clear"],
         ))
     for profile in profile_list:
