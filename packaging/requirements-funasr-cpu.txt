@@ -76,7 +76,7 @@ shellingham==1.5.4
 six==1.17.0
 soundfile==0.14.0
 soxr==1.2.0
-sympy==1.13.1
+sympy==1.14.0
 tensorboardx==2.6.5
 threadpoolctl==3.8.0
 tiktoken==0.14.0
