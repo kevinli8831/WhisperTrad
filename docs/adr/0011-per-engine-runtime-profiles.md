@@ -7,9 +7,9 @@
 
 [ADR-0010](0010-slim-uv-launcher-distribution.md) 已將對外下載體積由 3.75 GB
 壓到 64 MB，但 `v1.0.0` 嘅第一階段 `uv` bootstrap 仍喺用戶揀模型之前，一次過
-安裝晒兩套引擎嘅 GPU 依賴（`torch+cu121`/`funasr` + `faster-whisper`/`ctranslate2`/
+安裝晒兩套引擎嘅 GPU 依賴（`torch+cu128`/`funasr` + `faster-whisper`/`ctranslate2`/
 `nvidia-*` 12.9 + `transformers`），合計安裝後約 **5.6 GB**：
-- 只用 Faster-Whisper（CT2）嘅用戶唔需要 `torch+cu121` / `funasr`（多咗 ~3.5 GB）
+- 只用 Faster-Whisper（CT2）嘅用戶唔需要 `torch+cu128` / `funasr`（多咗 ~3.5 GB）
 - 只用 SenseVoice 嘅用戶唔需要 `nvidia-*` 12.9 / `ctranslate2`（多咗 ~2.0 GB）
 - 無 NVIDIA GPU（CPU）嘅用戶完全唔需要 CUDA DLL（可縮到 ~0.2–0.5 GB）
 
@@ -21,7 +21,7 @@
    - `core`：UI、Tray、audio、OpenCC、`huggingface_hub`、`tqdm`、`pywin32`（首次起動必裝，細包秒開 `OnboardingWizard`）
    - `whisper-cuda`：`faster-whisper`、`ctranslate2`、`nvidia-cublas-cu12`、`nvidia-cudnn-cu12`、`nvidia-cuda-nvrtc-cu12`
    - `whisper-cpu`：`faster-whisper`、`ctranslate2`（無 CUDA）
-   - `funasr-cuda`：`torch+cu121`、`torchaudio+cu121`、`funasr`
+   - `funasr-cuda`：`torch+cu128`、`torchaudio+cu128`、`funasr`
    - `funasr-cpu`：`torch+cpu`、`torchaudio+cpu`、`funasr`
    - `convert`：`transformers`、`tokenizers`、`safetensors`（只喺 `convert=True` 嘅非 CT2 HF Whisper repo 安裝時先補裝）
 2. **單一深模組 `runtime_deps.py`**：
@@ -51,5 +51,16 @@
 `v1.1.0` 喺原有 6 個 profile 之外新增第 7 個 `torch-cpu`（見 `runtime_deps.py`
 與 `packaging/requirements-torch-cpu.txt`）：當進行 HF→CT2 轉換而未安裝任何
 `funasr-*` profile 時，自動補裝 CPU 版 PyTorch 以支援轉換；若已安裝
-`funasr-cuda`（`torch+cu121`），就跳過 `torch-cpu`，以免將 CUDA 版 PyTorch
+`funasr-cuda`（`torch+cu128`），就跳過 `torch-cpu`，以免將 CUDA 版 PyTorch
 降級。
+
+## 後續補充（Python 3.12 / PyTorch 2.11.0）
+
+全部 7 個 profile 已用 `uv pip compile --python-version 3.12
+--python-platform x86_64-pc-windows-msvc` 重鎖（`core` 先行，其餘 profile 加
+`--constraint packaging/requirements-core.txt`）；`funasr-cuda` 改用
+`torch+cu128` / `torchaudio+cu128`（`https://download.pytorch.org/whl/cu128`），
+`funasr-cpu` / `torch-cpu` 用 `torch+cpu` / `torchaudio+cpu`。
+`runtime-ready.json` 會核對 `"python": "3.12"`，所以由 `v1.1.0`
+（`"python": "3.10"`）升級時舊 marker 會視為未就緒，首次啟動會自動下載
+Python 3.12 並以 `uv venv --clear` 重建 `runtime/venv`。

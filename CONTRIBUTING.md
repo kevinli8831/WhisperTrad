@@ -1,6 +1,6 @@
 # 貢獻指南 (Contributing to WhisperTrad)
 
-**English summary:** WhisperTrad is a Windows-only offline dictation app (Python 3.10). Contributions are welcome via focused branches, small commits, and passing checks (`tools/check.py` and `unittest`).
+**English summary:** WhisperTrad is a Windows-only offline dictation app (Python 3.12). Contributions are welcome via focused branches, small commits, and passing checks (`tools/check.py` and `unittest`).
 This is a personal hobby project maintained on a best-effort basis; expect an initial response within 3–7 business days.
 By participating you agree to follow `CODE_OF_CONDUCT.md`; please report security issues privately as described in `SECURITY.md`.
 
@@ -9,11 +9,11 @@ By participating you agree to follow `CODE_OF_CONDUCT.md`; please report securit
 ## 環境設定
 
 - **系統**：Windows 11 64-bit（WhisperTrad 係 Windows 專屬應用，依賴 Win32 DLL）。
-- **Python**：3.10（與 `packaging/requirements-*.txt` 鎖定版本一致）。
+- **Python**：3.12（與 `packaging/requirements-*.txt` 鎖定版本一致）。
 - **建立虛擬環境**（喺 repo 根目錄執行）：
 
   ```powershell
-  py -3.10 -m venv .venv
+  py -3.12 -m venv .venv
   .venv\Scripts\python.exe -m pip install --upgrade pip
   .venv\Scripts\python.exe -m pip install -r packaging\requirements-core.txt
   ```
@@ -27,7 +27,7 @@ By participating you agree to follow `CODE_OF_CONDUCT.md`; please report securit
 | Profile | 用途 | 額外索引參數（見 `runtime_deps.py`） |
 | --- | --- | --- |
 | `whisper-cuda` / `whisper-cpu` | Faster-Whisper + CTranslate2 | 無 |
-| `funasr-cuda` | PyTorch 2.5.1+cu121 + FunASR（NVIDIA GPU） | `--extra-index-url https://download.pytorch.org/whl/cu121 --index-strategy unsafe-best-match` |
+| `funasr-cuda` | PyTorch 2.11.0+cu128 + FunASR（NVIDIA GPU） | `--extra-index-url https://download.pytorch.org/whl/cu128 --index-strategy unsafe-best-match` |
 | `funasr-cpu` | PyTorch CPU + FunASR | `--extra-index-url https://download.pytorch.org/whl/cpu --index-strategy unsafe-best-match` |
 | `torch-cpu` | Hugging Face → CT2 轉換用 PyTorch CPU | `--extra-index-url https://download.pytorch.org/whl/cpu --index-strategy unsafe-best-match` |
 | `convert` | Transformers / tokenizers / safetensors | 無 |
@@ -35,11 +35,11 @@ By participating you agree to follow `CODE_OF_CONDUCT.md`; please report securit
 - 例如（`funasr-cuda`）：
 
   ```powershell
-  uv pip install --python .venv\Scripts\python.exe -r packaging\requirements-funasr-cuda.txt --extra-index-url https://download.pytorch.org/whl/cu121 --index-strategy unsafe-best-match
+  uv pip install --python .venv\Scripts\python.exe -r packaging\requirements-funasr-cuda.txt --extra-index-url https://download.pytorch.org/whl/cu128 --index-strategy unsafe-best-match
   ```
 
 - `--index-strategy unsafe-best-match` 係 `uv` 參數；如果改用 `pip`，請自行加 `--extra-index-url` 並確認解析到正確嘅 PyTorch 版本。
-- 做 HF → CT2 轉換時，如果未裝任何 `funasr-*` profile，亦需要 `torch-cpu`（`runtime_deps.required_profiles()` 會自動補齊）；如已裝 `funasr-cuda`（`torch+cu121`），會跳過 `torch-cpu` 以免降級 CUDA。
+- 做 HF → CT2 轉換時，如果未裝任何 `funasr-*` profile，亦需要 `torch-cpu`（`runtime_deps.required_profiles()` 會自動補齊）；如已裝 `funasr-cuda`（`torch+cu128`），會跳過 `torch-cpu` 以免降級 CUDA。
 - 完整 profile 清單為 `core`、`whisper-cuda`、`whisper-cpu`、`funasr-cuda`、`funasr-cpu`、`torch-cpu`、`convert`，共 7 個；背景見 `docs/adr/0010-slim-uv-launcher-distribution.md` 同 `docs/adr/0011-per-engine-runtime-profiles.md`。
 
 ## 常用檢查與測試指令
