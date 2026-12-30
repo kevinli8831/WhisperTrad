@@ -1,0 +1,100 @@
+name: Bug 回報 / Bug Report
+description: 回報 WhisperTrad 嘅異常、崩潰或辨識流程問題
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        多謝回報！請盡量填寫以下資料，方便重現同定位問題。
+        Thanks for reporting — please include as much detail as you can.
+
+  - type: input
+    id: version
+    attributes:
+      label: WhisperTrad 版本 / Version
+      description: 例如 `v1.1.0 Slim`，或者源碼 commit hash。
+      placeholder: v1.1.0 Slim 或 commit hash
+    validations:
+      required: true
+
+  - type: input
+    id: windows_version
+    attributes:
+      label: Windows 版本 / Windows version
+      description: 例如 `Windows 11 23H2 / 24H2`。
+      placeholder: Windows 11 24H2
+    validations:
+      required: true
+
+  - type: input
+    id: gpu_cuda
+    attributes:
+      label: GPU 與 CUDA 狀態 / GPU & CUDA status
+      description: 顯卡型號、VRAM，或「無 NVIDIA GPU / CPU 模式」。
+      placeholder: NVIDIA RTX 3080 10 GB；CUDA 可用 / 無 NVIDIA GPU（CPU 模式）
+    validations:
+      required: true
+
+  - type: dropdown
+    id: model
+    attributes:
+      label: 使用引擎與模型 / Engine & model
+      description: 揀你當時用緊嘅模型；如係自訂 Hugging Face repo，請揀「自訂 HF repo」並喺問題描述填上 repo id。
+      options:
+        - sensevoice（SenseVoiceSmall / FunASR）
+        - whisper-large-v2-cantonese
+        - whisper-small-cantonese
+        - whisper-large-v3
+        - whisper-turbo（模型目錄 id：whisper-large-v3-turbo）
+        - whisper-small
+        - 自訂 HF repo（請於問題描述註明 repo id）
+        - 其他／唔確定（請於問題描述補充）
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: 問題描述與重現步驟 / Description & steps to reproduce
+      description: 講清楚做咗咩、發生咗咩，以及點樣重現。
+      placeholder: |
+        1. 啟動 WhisperTrad...
+        2. 按 Ctrl + Win...
+        3. 見到...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected_actual
+    attributes:
+      label: 預期行為 vs 實際行為 / Expected vs actual behaviour
+      description: 你預期應該發生咩？實際又發生咗咩？
+    validations:
+      required: true
+
+  - type: markdown
+    attributes:
+      value: |
+        ### Log 位置指引 / Where to find logs
+
+        - `app.log` 位於 `WhisperTrad.exe` 隔離（Slim 免安裝版）或源碼根目錄（由源碼執行）。
+        - 首次環境安裝日誌位於 `runtime/bootstrap.log`。
+        - 貼上之前，請先檢查並移除私人路徑、使用者名稱、電郵或其他敏感文字。
+        - Before pasting, review the logs and remove private paths or sensitive text.
+
+  - type: textarea
+    id: log_excerpt
+    attributes:
+      label: Log 片段（選填） / Log excerpt (optional)
+      description: 貼上相關 log 行；系統會自動格式化為文字區塊。
+      render: text
+    validations:
+      required: false
+
+  - type: textarea
+    id: additional
+    attributes:
+      label: 補充資訊（選填） / Additional context (optional)
+      description: 截圖、錄音設備、其他重現細節等。
+    validations:
+      required: false
