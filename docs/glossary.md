@@ -191,7 +191,10 @@ Terms used across the WhisperTrad docs and design notes.
   喺 exe 隔離建立嘅自給自足環境（`runtime/python/`、`runtime/venv/`、
   `runtime/cache/`、`runtime/runtime-ready.json`），直接從官方 PyTorch／PyPI
   CDN 安裝鎖定版本嘅依賴，唔依賴系統 Python。
-- **執行期 Profile (`runtime profile`)**: 將 `runtime/` 依賴按用途拆成 6 組
+- **執行期 Profile (`runtime profile`)**: 將 `runtime/` 依賴按用途拆成 **7 組**
   鎖定清單（`core`、`whisper-cuda`、`whisper-cpu`、`funasr-cuda`、
-  `funasr-cpu`、`convert`）。首次起動只裝 `core`；揀模型下載時再按該模型嘅
-  引擎、係咪需要 CT2 轉換同 GPU 狀態補裝缺少嘅 profile。
+  `funasr-cpu`、`torch-cpu`、`convert`）。首次起動只裝 `core`；揀模型下載時
+  再按該模型嘅引擎、係咪需要 CT2 轉換同 GPU 狀態補裝缺少嘅 profile。
+  `torch-cpu` 用於進行 HF→CT2 轉換且未安裝 `funasr-*` 時自動補裝，提供轉換
+  所需嘅 PyTorch CPU；若已有 `torch+cu121`（`funasr-cuda`）就唔會補裝，
+  以免降級 CUDA。

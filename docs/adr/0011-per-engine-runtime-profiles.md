@@ -45,3 +45,11 @@
 - 揀第一個模型時會自動先補裝該引擎所需依賴（支援取消與重試）；切換去另一引擎時只需補裝一次缺失 profile。
 - `schema: 1`（`v1.0.0`）舊 marker 會自動被視為未就緒，啟動器只補跑 `core` 校驗/更新即升級為 `schema: 2`。
 - 舊 `packaging/runtime-requirements.txt` 由 `packaging/requirements-*.txt` 取代（單一真相來源）。
+
+## 後續補充（v1.1.0，2026-12-29）
+
+`v1.1.0` 喺原有 6 個 profile 之外新增第 7 個 `torch-cpu`（見 `runtime_deps.py`
+與 `packaging/requirements-torch-cpu.txt`）：當進行 HF→CT2 轉換而未安裝任何
+`funasr-*` profile 時，自動補裝 CPU 版 PyTorch 以支援轉換；若已安裝
+`funasr-cuda`（`torch+cu121`），就跳過 `torch-cpu`，以免將 CUDA 版 PyTorch
+降級。

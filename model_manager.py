@@ -90,7 +90,7 @@ CATALOG = {
         "languages": ["yue", "zh", "en"],
         "size_bytes": 1_490_000_000,
         "description": "Whisper large-v2 廣東話 fine-tune (simonl0909), "
-                       "跟機 default, 轉換後即用.",
+                       "轉換後即用.",
         "convert": True,
     },
 }

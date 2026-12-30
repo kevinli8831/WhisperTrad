@@ -1,6 +1,7 @@
 # bench_models.py — A/B comparison of WhisperTrad presets over a folder of
 # user-recorded clips. Outputs, per clip x preset: transcription text, RTF
-# (inference seconds / audio seconds) and approx CUDA VRAM.
+# (inference seconds / audio seconds) and peak CUDA VRAM sampled from
+# nvidia-smi (or N/A when no GPU measurement is available).
 #
 # Run under Python 3.10, e.g.:
 #   <py310> tools/bench_models.py --clips bench --presets whisper-small-cantonese,sensevoice
@@ -27,6 +28,17 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import model_resolution  # noqa: E402
 import settings  # noqa: E402
 from transcriber import Transcriber  # noqa: E402
+
+
+def _load_measure_vram():
+    try:
+        from tools import measure_vram
+    except ImportError:
+        import measure_vram
+    return measure_vram
+
+
+measure_vram = _load_measure_vram()
 
 _PRESET_ORDER = model_resolution.PRESET_OPTIONS
 
@@ -76,20 +88,62 @@ def _normalize_audio(src):
     return cached
 
 
-def _reset_peak_vram():
+def _measure_vram_delta(run_fn, sample_fn=None, sampler_cls=None):
+    """Run ``run_fn`` while sampling nvidia-smi memory.used.
+
+    Returns the peak MiB above the pre-run baseline, clamped at 0, or None
+    when VRAM cannot be measured (no nvidia-smi/CUDA, baseline read failure,
+    or no samples collected). ``run_fn`` always runs, even when measurement
+    is unavailable, and the sampler is stopped even if ``run_fn`` raises.
+    """
+    if sample_fn is None:
+        sample_fn = measure_vram._memory_used_mib
+    if sampler_cls is None:
+        sampler_cls = measure_vram._Sampler
+
     try:
-        import torch
-        torch.cuda.reset_peak_memory_stats()
+        baseline = int(sample_fn())
     except Exception:
-        pass
+        baseline = None
+
+    if baseline is None:
+        run_fn()
+        return None
+
+    try:
+        sampler = sampler_cls()
+        sampler.start()
+    except Exception:
+        run_fn()
+        return None
+
+    try:
+        run_fn()
+    finally:
+        try:
+            sampler.stop()
+        except Exception:
+            pass
+
+    samples = list(getattr(sampler, "samples", None) or [])
+    if not samples:
+        return None
+    try:
+        peak = max(int(s) for s in samples)
+    except (TypeError, ValueError):
+        return None
+    return max(0, peak - baseline)
 
 
-def _vram_mb():
+def format_vram_mb(value):
+    """Format a measured MiB delta for the results table; None -> N/A."""
+    if value is None:
+        return "N/A"
     try:
-        import torch
-        return round(torch.cuda.max_memory_allocated() / 1048576)
-    except Exception:
-        return 0
+        mib = int(value)
+    except (TypeError, ValueError):
+        return "N/A"
+    return "%dMB" % max(0, mib)
 
 
 def main():
@@ -128,13 +182,21 @@ def main():
             if preset.startswith("whisper") and isinstance(source, str) \
                     and os.path.isabs(source):
                 label += " [local %s]" % os.path.basename(source)
-            _reset_peak_vram()
             transcriber = Transcriber(model_resolution, log=lambda msg: print("    " + msg))
-            t0 = time.time()
-            transcript = transcriber.transcribe(audio, _preset_cfg(preset))
-            rtf = (time.time() - t0) / seconds if seconds else 0.0
-            row = "  %-32s rtf=%.3f vram=%dMB  %s" % \
-                  (label, rtf, _vram_mb(), (transcript.text or "<empty>")[:120])
+            outcome = {}
+
+            def _run():
+                t0 = time.time()
+                outcome["transcript"] = transcriber.transcribe(
+                    audio, _preset_cfg(preset))
+                outcome["elapsed"] = time.time() - t0
+
+            vram_mib = _measure_vram_delta(_run)
+            rtf = outcome["elapsed"] / seconds if seconds else 0.0
+            transcript = outcome["transcript"]
+            row = "  %-32s rtf=%.3f vram=%s  %s" % \
+                  (label, rtf, format_vram_mb(vram_mib),
+                   (transcript.text or "<empty>")[:120])
             print(row)
             out_lines.append(row)
     if args.out:
