@@ -3,7 +3,7 @@
 # constrained by packaging/requirements-core.txt.
 # Install: uv pip install --python <venv_python> -r requirements-torch-cpu.txt
 #   --extra-index-url https://download.pytorch.org/whl/cpu --index-strategy unsafe-best-match
-filelock==4.1.0
+filelock==4.3.0
 fsspec==2026.9.0
 jinja2==3.1.6
 markupsafe==3.0.4
