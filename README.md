@@ -4,6 +4,41 @@ Windows 11 用嘅離線語音輸入工具，支援 **粵語 / 普通話 / 英文
 預設用 **Ctrl + Win** 做熱鍵：講完自動辨識、轉做香港繁體口語並貼入目前打字焦點視窗，
 並附帶浮動狀態泡泡（Bubble）顯示錄音／轉錄／完成狀態。
 
+[![CI](https://github.com/kevinli8831/WhisperTrad/actions/workflows/ci.yml/badge.svg)](https://github.com/kevinli8831/WhisperTrad/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
+**WhisperTrad is an offline-first Windows 11 voice dictation app for Cantonese, Mandarin, English, Japanese, and Korean, outputting Hong Kong Traditional Chinese.**
+
+### English Summary
+
+- **What it is:** A local Windows 11 dictation tool with a `Ctrl + Win` hotkey and a floating status bubble. Speech is transcribed locally, shaped into Hong Kong Traditional Chinese, and pasted into the focused window.
+- **Languages:** Cantonese / Mandarin / English / Japanese / Korean → Hong Kong Traditional Chinese (OpenCC `s2hk` plus Cantonese colloquial post-fixes).
+- **Core stack:** faster-whisper (CTranslate2), SenseVoice/FunASR, OpenCC `s2hk`, PySide6, and a Slim `uv` launcher.
+- **Privacy / offline design:** The first launch needs internet to download the locked `core` runtime profile; choosing a model downloads the required engine profile and model. After that, dictation runs offline. Zero models are bundled.
+- **Requirements:** Windows 11 64-bit; optional NVIDIA GPU with automatic CPU fallback.
+- **License:** WhisperTrad source is MIT. Runtime dependencies include GPLv3 `PySide6-Fluent-Widgets` and other third-party components; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+---
+
+## 點解存在（Why WhisperTrad Exists）
+
+WhisperTrad 針對三個核心痛點：
+
+1. **離線／私隱**：音訊喺本機辨識，唔會上傳雲端；只有首次安裝依賴同下載模型需要聯網。完成後，日常聽寫可以完全離線。
+2. **粵語口語轉香港繁體**：用 OpenCC `s2hk` 簡轉繁，再配合 `converter.py` 嘅口語 `POST_FIX` 修正（例如「唔系 → 唔係」），輸出香港繁體口語，而唔係一般書面語或台灣繁體。
+3. **唔使訂閱／開源免費**：WhisperTrad 源碼採用 MIT，冇月費、冇錄音時數限制；第三方元件授權見 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+
+### 同類工具客觀比較
+
+| 特性 | WhisperTrad | Windows 內建語音輸入 | 一般雲端聽寫服務 |
+| --- | --- | --- | --- |
+| 離線程度 | 首次安裝／下載模型後，聽寫可完全本機離線 | 由 Windows 提供；實際離線支援視版本及語言設定 | 通常需要網絡連線，音訊傳至雲端（視服務而定） |
+| 粵語口語香港繁體輸出 | 支援 OpenCC `s2hk` 及口語 `POST_FIX` 修正（可選） | 視版本及語言包；唔以粵語口語香港繁體修正為主要功能 | 視服務設定；部分支援繁體中文，但未必針對粵語口語香港繁體修正 |
+| 訂閱費用 | 開源免費，冇月費或錄音時數限制 | 隨 Windows 提供，通常唔另收訂閱費 | 通常有免費額度或訂閱制，視服務而定 |
+| 自選模型與硬體 | 可選多款 Whisper / SenseVoice 模型，支援 NVIDIA GPU 或 CPU | 模型與硬體加速由系統管理，一般唔可自選模型 | 模型由服務商管理，運算在雲端，本機硬體影響較小 |
+
+> 以上只列客觀設計差異；實際功能、語言支援與收費以各產品最新版本為準。
+
 ---
 
 ## 快速開始（Slim 免安裝版，一般用戶推薦）
@@ -28,7 +63,7 @@ Windows 11 用嘅離線語音輸入工具，支援 **粵語 / 普通話 / 英文
    - 唔會再一次過下載 5.6 GB 嘅引擎依賴，好快就可以開到「新手導覽」；完成後會自動啟動 WhisperTrad，以後日常雙擊啟動會**即刻跳過**安裝視窗。
    - **由 `v1.0.0`（`schema: 1`）升級**：首次起動會自動補跑 `core` 驗證／升級，將 `runtime/runtime-ready.json` 升級到 `schema: 2`。
 2. **階段二（揀模型下載）：按需補裝缺失引擎 profile**：
-   - 喺「新手導覽」或「設定 → 模型」撳安裝模型時，程式會先按你所揀模型嘅引擎、係咪要 CT2 轉換，以及有冇 NVIDIA GPU（以 `nvidia-smi` 判斷）自動補裝缺失嘅 profile：`whisper-cuda` / `whisper-cpu` / `funasr-cuda` / `funasr-cpu` / `convert`。
+   - 喺「新手導覽」或「設定 → 模型」撳安裝模型時，程式會先按你所揀模型嘅引擎、係咪要 CT2 轉換，以及有冇 NVIDIA GPU（以 `nvidia-smi` 判斷）自動補裝缺失嘅 profile。Slim 版共有 **7 個 locked profile**：`core`（首次起動必裝）、`whisper-cuda` / `whisper-cpu` / `funasr-cuda` / `funasr-cpu` / `torch-cpu` / `convert`（按所選模型補裝；`v1.1.0` Release notes 亦已列明 `torch-cpu`）。
    - **冇 NVIDIA GPU 會自動裝 CPU 輕量版**（`whisper-cpu` 或 `funasr-cpu`）；同一引擎只需補裝一次，日後切換去另一引擎先會再補裝對應缺失 profile。
    - 補裝成功先會下載模型；取消或失敗會即刻中止，唔會繼續下載模型 checkpoint。
 3. **4 步新手導覽精靈**：
@@ -47,6 +82,67 @@ Windows 11 用嘅離線語音輸入工具，支援 **粵語 / 普通話 / 英文
 - **鎖定聽寫**：雙擊 **Ctrl + Win** 鎖定模式（免按住），講完再撳一下停止。
 - **系統匣（Tray）選單**：設定、暫停／恢復錄音、開啟 Debug Log、咪高峰診斷、退出。
 - **設定控制中心**：包含 **聽寫**、**錄音**、**模型**（GPU 分析、模型建議、模型管理）、**外觀**（主題、accent 色、開機自啟動）四個分頁。
+
+## Demo 示範
+
+<!-- TODO(demo): 目前未有真實錄影／截圖，呢度預留位置；補拍後再嵌入 GIF 或 MP4。請勿加入假圖或會 404 嘅圖片 link。 -->
+
+> **TODO — Demo 預留位置**
+>
+> 目前未有真實錄影或截圖，所以呢度暫時留白，唔放任何假圖或會 404 嘅圖片 link。
+>
+> 補拍後請喺呢度嵌入 15–30 秒示範（GIF 或 MP4，壓縮至 < 10 MB），並確認檔案已加入 repo 或 Release 資產。
+
+### 15–30 秒示範拍攝指引
+
+1. 打開一個空白文字視窗（例如 Notepad），準備好一個可公開展示嘅內容。
+2. 撳 `Ctrl + Win`，講一段粵語（可以夾英文），例如日常安排或工作指令。
+3. 畫面要清楚見到浮動泡泡由錄音 → 處理 → 完成嘅狀態變化。
+4. 放開熱鍵後，示範香港繁體口語文字自動貼入視窗。
+5. 建議輸出 GIF 或 MP4（H.264），壓縮至 **< 10 MB**；拍攝前先遮蓋私人視窗、通知、Email、聊天列表或任何敏感資料。
+
+## Benchmark（測量框架）
+
+以下表格用嚟記錄可重現嘅量測結果；目前所有實測欄一律標示 `TODO`，未有任何已驗證數字。標稱下載大小對照 `model_manager.py` `CATALOG` 嘅 `size_bytes`，只係約數，實際下載大小視 repo 檔案同版本而定。
+
+| 模型（Catalog ID） | 引擎 | 標稱下載大小（約數） | 粵語準確率（CER / WER） | 推論延遲（RTF） | GPU 峰值 VRAM | 測試環境（GPU / CPU / Driver） |
+| --- | --- | --- | --- | --- | --- | --- |
+| `sensevoice` | SenseVoice / FunASR | ~940 MB | TODO | TODO | TODO | TODO |
+| `whisper-tiny` | faster-whisper / CTranslate2 | ~75 MB | TODO | TODO | TODO | TODO |
+| `whisper-base` | faster-whisper / CTranslate2 | ~145 MB | TODO | TODO | TODO | TODO |
+| `whisper-small` | faster-whisper / CTranslate2 | ~480 MB | TODO | TODO | TODO | TODO |
+| `whisper-medium` | faster-whisper / CTranslate2 | ~1.5 GB | TODO | TODO | TODO | TODO |
+| `whisper-large-v3` | faster-whisper / CTranslate2 | ~2.9 GB | TODO | TODO | TODO | TODO |
+| `whisper-large-v3-turbo` | faster-whisper / CTranslate2 | ~1.62 GB | TODO | TODO | TODO | TODO |
+| `whisper-small-cantonese` | faster-whisper / CTranslate2（需轉換） | ~480 MB | TODO | TODO | TODO | TODO |
+| `whisper-large-v2-cantonese` | faster-whisper / CTranslate2（需轉換） | ~1.49 GB | TODO | TODO | TODO | TODO |
+
+### 可重現測量方法
+
+- **粵語準確率（CER / WER）**：準備固定、可公開或自錄嘅粵語音檔集同標準參考文本；音檔同參考文本要版本控制或附 SHA-256。CER 以字元為單位計算 `(S + D + I) / N`，WER 以詞為單位；建議同時報告音檔數、總時長、前處理（16 kHz mono）同是否套用 `converter.py` 嘅香港繁體轉換。
+- **推論延遲（RTF）**：用 `tools/bench_models.py` 對同一批音檔逐個 preset 量度；RTF = 推論秒數 / 音檔秒數。量度時要固定音檔、模型、compute type、device 同背景負載。
+- **GPU 峰值 VRAM**：`tools/bench_models.py` 嘅 `_vram_mb()` 只統計 PyTorch allocator（`torch.cuda.max_memory_allocated()`），所以 CTranslate2 模型會出現偏低或誤報數字；CTranslate2 / Faster-Whisper 模型嘅峰值 VRAM 應改用 `tools/measure_vram.py`（以 `nvidia-smi` 取 peak minus baseline，逐個 model × compute type 用獨立 subprocess）或直接以 `nvidia-smi` 量度。
+- **現有數據說明**：`bench/bench-results.txt` 係舊有本機測試紀錄，冇標準參考文本，而且 CTranslate2 模型嘅 VRAM 顯示為 `8MB`，所以唔會當作正式 benchmark 數據抄入上表；表中所有實測欄維持 `TODO`，待有可重現量測後再補。`model_manager.py` 嘅 `VRAM_PEAKS_MIB` 係開發機 GPU 分析用嘅單機量測（註解載明 RTX 3080 10 GB），唔係跨機可重現 benchmark，因此本表仍留 `TODO`。
+
+## 已知限制（Known Limitations）
+
+- **平台限制**：只支援 Windows 11 64-bit；熱鍵、系統匣（Tray）同浮動泡泡依賴 Win32 API。
+- **未附商業 Code Signing 證書**：Windows SmartScreen 可能彈出攔截提醒；請核對官方 Release 同 SHA-256。
+- **首次啟動必須聯網**：首次要下載 `core`（約 150 MB）、所選引擎 profile 同語音模型；完成後先可以完全離線使用。
+- **浮動泡泡仍係 Win32 GDI 手繪視窗**：暫未支援拖動、點擊或套用 `ui.accent`（見 [ADR-0003](docs/adr/0003-bubble-qt-migration-deferred.md)）。
+- **部分 USB 咪高峰閒置喚醒延遲**：ADR-0008 嘅條件性待命模式設計尚未實作，部分裝置閒置後首次開啟可能較慢。
+- **`SenseVoice` 目前 loader 寫死 `float16`**：粵語口語同中英夾雜仍可能出現同音錯字，需要人手覆核。
+- **第三方授權提醒**：執行期依賴包含 GPLv3 嘅 `PySide6-Fluent-Widgets` 及其他第三方元件；詳見 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+
+## Roadmap
+
+以下係真實、尚未完成嘅改進方向（冇承諾交期）：
+
+- 將浮動泡泡遷移至 Qt，支援拖動／點擊並跟隨 `ui.accent`（對應 ADR-0003）。
+- 整理可重現 Benchmark 音檔與自動報告，並修正 `tools/bench_models.py` 對 CTranslate2 模型嘅 VRAM 量度（改用 `nvidia-smi` / `tools/measure_vram.py` 方法）。
+- 擴充粵語口語 `POST_FIX` 詞庫與測試（`converter.py`），改善口語及中英夾雜輸出。
+- 改善 CI 覆蓋與發布自動化，評估商業 Code Signing。
+- 改善 CPU／跨裝置體驗與文件翻譯。
 
 ---
 
@@ -75,6 +171,12 @@ py -3.10 packaging/build_slim.py `
 ---
 
 ## 文件導覽
+- 授權：[LICENSE](LICENSE)
+- 第三方元件與模型授權：[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
+- 變更紀錄：[CHANGELOG.md](CHANGELOG.md)
+- 貢獻指南：[CONTRIBUTING.md](CONTRIBUTING.md)
+- 安全政策：[SECURITY.md](SECURITY.md)
+- 行為準則：[CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)
 - 術語表：[docs/glossary.md](docs/glossary.md)
 - 架構決策紀錄：[docs/adr/](docs/adr/)
 - 打包細節：[packaging/README.md](packaging/README.md)

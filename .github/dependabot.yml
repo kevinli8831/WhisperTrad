@@ -1,0 +1,27 @@
+version: 2
+
+updates:
+  # GitHub Actions workflow 依賴。
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+      - "ci"
+
+  # Slim runtime 嘅 7 個鎖定 profile（packaging/requirements-*.txt）。
+  # 注意：repo 根目錄嘅 requirements.txt 係本機未追蹤檔案，唔喺 git 入面；
+  # /packaging 先係真正追蹤嘅鎖定 requirements。
+  # 提醒 maintainer：Slim 版 packaging/requirements-*.txt 由 `uv pip compile`
+  # 鎖定，執行期會將各 profile 嘅 SHA-256 記錄喺 runtime/runtime-ready.json
+  # （schema 2）。合併依賴 PR 前，請用 `uv pip compile` 重新核對約束，
+  # 並跑 `tools/check.py` 同單元測試。
+  - package-ecosystem: "pip"
+    directory: "/packaging"
+    schedule:
+      interval: "monthly"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"

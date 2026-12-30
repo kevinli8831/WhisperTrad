@@ -1,0 +1,10 @@
+blank_issues_enabled: true
+
+contact_links:
+  - name: 安全政策 / Security Policy
+    url: https://github.com/kevinli8831/WhisperTrad/blob/main/SECURITY.md
+    about: 安全漏洞回報方式、支援版本與範圍。請勿於公開 Issue 披露未修復嘅安全漏洞。
+
+  - name: 私下回報安全漏洞 / Report a vulnerability privately
+    url: https://github.com/kevinli8831/WhisperTrad/security/advisories/new
+    about: 透過 GitHub Private Vulnerability Reporting 私下通知維護者（需先於 repo Settings 啟用；如未啟用請電郵 kevinli8831@gmail.com）。

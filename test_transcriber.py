@@ -6,6 +6,7 @@ import os
 import sys
 import tempfile
 import unittest
+from contextlib import contextmanager
 from types import SimpleNamespace
 from unittest import mock
 
@@ -19,6 +20,22 @@ def make_cfg(preset, language="auto"):
     cfg["model"]["preset"] = preset
     cfg["language"] = language
     return cfg
+
+
+@contextmanager
+def isolated_models_dir(with_cantonese=True):
+    """Patch paths.models_dir to a fresh temp dir, off the real `.models/`.
+
+    Yields the expected local whisper-small-cantonese path. With
+    with_cantonese=False the temp models dir stays empty, matching a clean CI
+    checkout with no local checkpoint.
+    """
+    with tempfile.TemporaryDirectory() as d:
+        local = os.path.join(d, "whisper-small-cantonese")
+        if with_cantonese:
+            os.makedirs(local)
+        with mock.patch.object(mr.paths, "models_dir", return_value=d):
+            yield local
 
 
 class FakeWhisper:
@@ -211,11 +228,11 @@ class AutoRoutingTest(unittest.TestCase):
         sense = FakeSense("<|en|>good morning")
         whisper = FakeWhisper(text="good morning", language="en")
         tr, loaded, _ = make_transcriber(sense=sense, whisper=whisper)
-        t = tr.transcribe("x.wav", make_cfg("auto"))
+        with isolated_models_dir() as expected_local:
+            t = tr.transcribe("x.wav", make_cfg("auto"))
         self.assertEqual(t.text, "good morning")
         self.assertEqual(t.backend_label, "Whisper small (Cantonese)")
-        self.assertEqual(loaded,
-                         [(mr.engine_fallback_source(), "cuda", "auto")])
+        self.assertEqual(loaded, [(expected_local, "cuda", "auto")])
 
     def test_auto_non_english_stays_on_sensevoice(self):
         sense = FakeSense("<|yue|>佢好")
@@ -227,25 +244,39 @@ class AutoRoutingTest(unittest.TestCase):
 
 
 class FallbackTest(unittest.TestCase):
-    def _bundled_src(self):
-        return mr.engine_fallback_source()
-
     def test_funasr_failure_falls_back_to_bundled_whisper(self):
         sense = FakeSense(OSError("boom"))
         whisper = FakeWhisper(text="fallback", language="en")
         tr, loaded, _ = make_transcriber(sense=sense, whisper=whisper)
-        t = tr.transcribe("x.wav", make_cfg("sensevoice"))
+        with isolated_models_dir() as expected_local:
+            t = tr.transcribe("x.wav", make_cfg("sensevoice"))
         self.assertEqual(t.text, "fallback")
         self.assertEqual(t.backend_label, "Whisper small (Cantonese)")
-        self.assertEqual(loaded, [(self._bundled_src(), "cuda", "auto")])
+        self.assertEqual(loaded, [(expected_local, "cuda", "auto")])
 
     def test_auto_failure_falls_back_to_bundled_whisper(self):
         sense = FakeSense(OSError("boom"))
         whisper = FakeWhisper(text="fallback", language="en")
         tr, loaded, _ = make_transcriber(sense=sense, whisper=whisper)
-        t = tr.transcribe("x.wav", make_cfg("auto"))
+        with isolated_models_dir() as expected_local:
+            t = tr.transcribe("x.wav", make_cfg("auto"))
         self.assertEqual(t.text, "fallback")
-        self.assertEqual(loaded, [(self._bundled_src(), "cuda", "auto")])
+        self.assertEqual(t.backend_label, "Whisper small (Cantonese)")
+        self.assertEqual(loaded, [(expected_local, "cuda", "auto")])
+
+    def test_funasr_failure_without_local_model_falls_back_to_hf_small(self):
+        """Clean CI checkout (no .models/): FunASR failure falls back to the
+        HF `small` size instead of a local Cantonese checkpoint."""
+        sense = FakeSense(OSError("boom"))
+        whisper = FakeWhisper(text="fallback", language="en")
+        tr, loaded, _ = make_transcriber(sense=sense, whisper=whisper)
+        with isolated_models_dir(with_cantonese=False) as local:
+            self.assertFalse(os.path.isdir(local))
+            self.assertEqual(mr.engine_fallback_source(), "small")
+            t = tr.transcribe("x.wav", make_cfg("sensevoice"))
+        self.assertEqual(t.text, "fallback")
+        self.assertEqual(t.backend_label, "Whisper small")
+        self.assertEqual(loaded, [("small", "cuda", "auto")])
 
     def test_missing_whisper_dir_routes_to_sensevoice(self):
         """A whisper source whose local dir is gone (deleted out-of-band)
@@ -280,9 +311,9 @@ class WarmupTest(unittest.TestCase):
     def test_warmup_auto_loads_both(self):
         sense = FakeSense("")
         tr, loaded, _ = make_transcriber(sense=sense)
-        tr.warmup(make_cfg("auto"))
-        self.assertEqual(
-            loaded, [(mr.engine_fallback_source(), "cuda", "auto")])
+        with isolated_models_dir() as expected_local:
+            tr.warmup(make_cfg("auto"))
+        self.assertEqual(loaded, [(expected_local, "cuda", "auto")])
 
 
 class WarmupDictationRaceTest(unittest.TestCase):

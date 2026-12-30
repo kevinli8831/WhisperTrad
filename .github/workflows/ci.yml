@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    # WhisperTrad 係 Windows 專屬應用：test_bubble.py、test_audio_io.py、
+    # test_whispertrad.py 等依賴 Win32 DLL（user32 / shcore / kernel32 / ole32），
+    # 喺 Linux runner 會無法執行，所以用 windows-latest。
+    # CI 只跑靜態檢查同單元測試；唔會喺 CI 跑 PyInstaller 打包或 CUDA／模型推論
+    # （CI runner 冇 GPU，亦冇模型權重）。
+    runs-on: windows-latest
+    env:
+      QT_QPA_PLATFORM: offscreen
+      PYTHONUTF8: "1"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.10
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+          cache: "pip"
+          cache-dependency-path: packaging/requirements-core.txt
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r packaging/requirements-core.txt
+
+      - name: Static guardrails
+        run: python tools/check.py --fast
+
+      # 完整單元測試套件。日後如果新增需要真實咪高峰或 GPU 嘅整合測試，
+      # 請用 @unittest.skipUnless(...) 並寫明原因，唔好為咗 CI 刪走測試。
+      - name: Unit tests
+        run: python -m unittest discover -p "test_*.py" -v
