@@ -22,7 +22,7 @@ packaging==26.4
 pillow==12.3.0
 pycparser==3.11
 pyside6==6.11.1
-pyside6-addons==6.11.1
+pyside6-addons==6.12.1
 pyside6-essentials==6.11.1
 pyside6-fluent-widgets==1.11.3
 pysidesix-frameless-window==0.8.2
