@@ -22,7 +22,7 @@ onnxruntime==1.32.0
 packaging==26.4
 protobuf==7.37.1
 pyyaml==6.0.5
-tokenizers==0.23.3
+tokenizers==1.0.1
 tqdm==4.70.2
 truststore==0.10.5
 typing-extensions==4.16.0
