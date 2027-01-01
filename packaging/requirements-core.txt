@@ -15,7 +15,7 @@ httpcore2==2.18.4
 httpx2==2.18.4
 huggingface-hub==2.9.0
 idna==3.22
-numpy==2.5.5
+numpy==2.6.0
 opencc==1.4.2
 packaging==26.4
 pillow==13.0.0

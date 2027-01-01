@@ -18,7 +18,7 @@ idna==3.22
 kernels==0.19.3
 markdown-it-py==4.4.0
 mdurl==0.1.2
-numpy==2.5.5
+numpy==2.6.0
 packaging==26.4
 pydantic==2.14.4
 pydantic-core==2.50.5
@@ -28,7 +28,7 @@ regex==2026.12.32
 rich==15.0.0
 safetensors==0.8.0
 shellingham==1.5.4
-tokenizers==0.23.3
+tokenizers==1.0.1
 tomlkit==0.15.3
 tqdm==4.70.2
 transformers==5.27.1
